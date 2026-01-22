@@ -7,7 +7,7 @@ import logging
 from io import BytesIO
 from datetime import datetime
 from PIL import Image as PILImage
-from mcp.server.fastmcp import FastMCP, Image, Context
+from mcp.server.fastmcp import FastMCP, Context
 from typing import List, Dict, Any
 from mcp_vms_config import vms_config
 
@@ -50,7 +50,7 @@ vms_playback = vmspy.playback()
 vms_utils = vmspy.utils()
 
 @mcp.tool()
-async def get_channels(ctx: Context) -> List[Dict[str, Any]]:
+async def get_channels(ctx: Context) -> str:
     """
     Return a list of dictionaries containing video channel information.
 
@@ -69,25 +69,28 @@ async def get_channels(ctx: Context) -> List[Dict[str, Any]]:
         ctx: The context object for logging or error handling.
 
     Returns:
-        A list of dictionaries, where each dictionary contains information about a video channel.
+        A JSON string containing the channel information.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']):
             channels = vms_utils.get_channel_list()
-            logger.debug(f"Returning names: {channels}")
+            logger.debug("Returning names: {}".format(channels))
+            import json
+            return json.dumps(channels)
         else:
             error_msg = vms_utils.get_error()
-            ctx.error(f"Failed to get channel list: {error_msg}")
-            logger.debug(f"Failed to get channel list: {error_msg}")
-            channels = []
-        return channels
+            ctx.error("Failed to get channel list: {}".format(error_msg))
+            logger.debug("Failed to get channel list: {}".format(error_msg))
+            import json
+            return json.dumps([])
     except Exception as e:
         logger.exception("Error in get_names")
-        ctx.error(f"Failed to retrieve names: {str(e)}")
-        return []
+        ctx.error("Failed to retrieve names: {}".format(str(e)))
+        import json
+        return json.dumps([])
 
 @mcp.tool()
-async def get_channel_groups(ctx: Context) -> List[Dict[str, Any]]:
+async def get_channel_groups(ctx: Context) -> str:
     """
     Return the list of channel groups along with their member channels.
 
@@ -102,25 +105,28 @@ async def get_channel_groups(ctx: Context) -> List[Dict[str, Any]]:
         ctx: The context object for logging or error handling.
 
     Returns:
-        A list of dictionaries, where each dictionary represents a group and its channels.
+        A JSON string containing the channel groups.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']):
             groups = vms_utils.get_group_list()
-            logger.debug(f"Retrieved channel groups: {groups}")
-            return groups
+            logger.debug("Retrieved channel groups: {}".format(groups))
+            import json
+            return json.dumps(groups)
         else:
             error_msg = vms_utils.get_error()
-            ctx.error(f"Failed to retrieve channel groups: {error_msg}")
-            logger.error(f"Failed to retrieve channel groups: {error_msg}")
-            return []
+            ctx.error("Failed to retrieve channel groups: {}".format(error_msg))
+            logger.error("Failed to retrieve channel groups: {}".format(error_msg))
+            import json
+            return json.dumps([])
     except Exception as e:
         logger.exception("Error in get_channel_groups")
-        ctx.error(f"Failed to retrieve channel groups: {str(e)}")
-        return []
+        ctx.error("Failed to retrieve channel groups: {}".format(str(e)))
+        import json
+        return json.dumps([])
 
 @mcp.tool()
-async def get_recording_dates(year: int, month: int, ctx: Context) -> List[Dict[str, Any]]:
+async def get_recording_dates(year: int, month: int, ctx: Context) -> str:
     """
     Retrieve recording dates for video channels for a specific year and month.
 
@@ -132,28 +138,28 @@ async def get_recording_dates(year: int, month: int, ctx: Context) -> List[Dict[
         ctx: The context object for logging or error handling.
 
     Returns:
-        A list of dictionaries, each containing:
-        - ch_no: The channel ID.
-        - title: The name or title of the channel.
-        - dates: A list of recording dates for the channel.
+        A JSON string containing the recording dates.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']):
             recording_dates = vms_utils.get_recording_dates(year, month)
-            logger.debug(f"Retrieved recording dates for {year}-{month}: {recording_dates}")
-            return recording_dates
+            logger.debug("Retrieved recording dates for {}-{}: {}".format(year, month, recording_dates))
+            import json
+            return json.dumps(recording_dates)
         else:
             error_msg = vms_utils.get_error()
-            ctx.error(f"Fail to get recorind dates for {year}-{month}: {error_msg}")
+            ctx.error("Fail to get recorind dates for {}-{}: {}".format(year, month, error_msg))
             logger.error(error_msg)
-            return []
+            import json
+            return json.dumps([])
     except Exception as e:
-        logger.exception(f"Error in get_recording_dates for {year}-{month}")
-        ctx.error(f"Failed to retrieve recording dates for {year}-{month}: {str(e)}")
-        return []
+        logger.exception("Error in get_recording_dates for {}-{}".format(year, month))
+        ctx.error("Failed to retrieve recording dates for {}-{}: {}".format(year, month, str(e)))
+        import json
+        return json.dumps([])
 
 @mcp.tool()
-async def get_recording_times(ch_no: int, sub_idx: int, year: int, month: int, day: int, ctx: Context) -> List[Dict[str, Any]]:
+async def get_recording_times(ch_no: int, sub_idx: int, year: int, month: int, day: int, ctx: Context) -> str:
     """
     Retrieve recording times for a specific channel, sub-channel, and date.
 
@@ -168,32 +174,36 @@ async def get_recording_times(ch_no: int, sub_idx: int, year: int, month: int, d
         ctx: The context object for logging or error handling.
 
     Returns:
-        A list of dictionaries, each containing:
-        - 'start': The start time of the recording in ISO 8601 format.
-        - 'duration': The duration of the recording in seconds.
+        A JSON string containing the recording times.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']):
             recording_times = vms_utils.get_recording_times(ch_no, year, month, day, sub_idx)
-            logger.debug(f"Retrieved recording times for channel {ch_no}, sub-channel {sub_idx} on {year}-{month}-{day}: {recording_times}")
-            return {
+            logger.debug("Retrieved recording times for channel {}, sub-channel {} on {}-{}-{}: {}".format(
+                ch_no, sub_idx, year, month, day, recording_times))
+            import json
+            return json.dumps({
                 "ch": ch_no,
                 "sub": sub_idx,
-                "title": f"Channel {ch_no}",  # Replace with actual title if available
+                "title": "Channel {}".format(ch_no),
                 "recordings": recording_times
-            }
+            })
         else:
             error_msg = vms_utils.get_error()
-            ctx.error(f"Fail to get recording times for channel {ch_no}: {error_msg}")
+            ctx.error("Fail to get recording times for channel {}: {}".format(ch_no, error_msg))
             logger.error(error_msg)
-            return []
+            import json
+            return json.dumps([])
     except Exception as e:
-        logger.exception(f"Error in get_recording_times for channel {ch_no}, sub-channel {sub_idx} on {year}-{month}-{day}")
-        ctx.error(f"Failed to retrieve recording times for channel {ch_no}, sub-channel {sub_idx} on {year}-{month}-{day}: {str(e)}")
-        return []
+        logger.exception("Error in get_recording_times for channel {}, sub-channel {} on {}-{}-{}".format(
+            ch_no, sub_idx, year, month, day))
+        ctx.error("Failed to retrieve recording times for channel {}, sub-channel {} on {}-{}-{}: {}".format(
+            ch_no, sub_idx, year, month, day, str(e)))
+        import json
+        return json.dumps([])
 
 @mcp.tool()
-async def get_events(ch_no: int, year: int, month: int, day: int, num_days: int = 1, ctx: Context = None) -> List[Dict[str, Any]]:
+async def get_events(ch_no: int, year: int, month: int, day: int, num_days: int = 1, ctx: Context = None) -> str:
     """
     Retrieve events for a specific date and channel.
 
@@ -208,32 +218,33 @@ async def get_events(ch_no: int, year: int, month: int, day: int, num_days: int 
         ctx: The context object for logging or error handling.
 
     Returns:
-        A list of dictionaries, where each dictionary represents an event with the following keys:
-        - ch_no: The channel number.
-        - type: The type of the event (e.g., "Motion", "Sensor").
-        - time: The time of the event in ISO 8601 format.
-        - duration: The duration of the event in seconds.
+        A JSON string containing the events.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']):
             events = vms_utils.get_events(ch_no, year, month, day, num_days)
-            logger.debug(f"Retrieved events for channel {ch_no} on {year}-{month}-{day} for {num_days} day(s): {events}")
-            return events
+            logger.debug("Retrieved events for channel {} on {}-{}-{} for {} day(s): {}".format(
+                ch_no, year, month, day, num_days, events))
+            import json
+            return json.dumps(events)
         else:
             error_msg = vms_utils.get_error()
             if ctx:
-                ctx.error(f"Failed to retrieve events for channel {ch_no}: {error_msg}")
-            logger.error(f"Failed to retrieve events for channel {ch_no}: {error_msg}")
-            return []
+                ctx.error("Failed to retrieve events for channel {}: {}".format(ch_no, error_msg))
+            logger.error("Failed to retrieve events for channel {}: {}".format(ch_no, error_msg))
+            import json
+            return json.dumps([])
     except Exception as e:
-        logger.exception(f"Error while retrieving events for channel {ch_no} on {year}-{month}-{day}: {str(e)}")
+        logger.exception("Error while retrieving events for channel {} on {}-{}-{}: {}".format(
+            ch_no, year, month, day, str(e)))
         if ctx:
-            ctx.error(f"An unexpected error occurred: {str(e)}")
-        return []
+            ctx.error("An unexpected error occurred: {}".format(str(e)))
+        import json
+        return json.dumps([])
 
 
-@mcp.tool() 
-def fetch_live_image(ch_no: int, sub_idx: int, ctx: Context) -> Image | None:
+@mcp.tool()
+def fetch_live_image(ch_no: int, sub_idx: int, ctx: Context) -> str:
     """
     Fetch a specific live frame image from a video channel.
 
@@ -245,8 +256,9 @@ def fetch_live_image(ch_no: int, sub_idx: int, ctx: Context) -> Image | None:
         ctx: The context object for logging or error handling.
 
     Returns:
-        An Image object containing the frame image, or None if the operation fails.
+        A JSON string containing the base64 encoded image or error message.
     """
+    import base64
     if vms_live_video.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']):
         vms_live_video.set_image_size(vms_config['img_width'], vms_config['img_height'])
         vms_live_video.set_pixel_format(vms_config['pixel_format'])
@@ -254,10 +266,11 @@ def fetch_live_image(ch_no: int, sub_idx: int, ctx: Context) -> Image | None:
         frame_image, frame_info = vms_live_video.get_image(ch_no, sub_idx)
 
         if frame_image is None:
-            error_msg = f"Failed to fetch live image for channel {ch_no}, sub-channel {sub_idx}."
+            error_msg = "Failed to fetch live image for channel {}, sub-channel {}.".format(ch_no, sub_idx)
             ctx.error(error_msg)
             logger.error(error_msg)
-            return None
+            import json
+            return json.dumps({"error": error_msg})
 
         # Convert the numpy array (frame_image) to a JPEG using PIL
         img = PILImage.fromarray(frame_image)
@@ -267,16 +280,21 @@ def fetch_live_image(ch_no: int, sub_idx: int, ctx: Context) -> Image | None:
 
         # with open("output_image.jpg", "wb") as f:
         #     f.write(image_data)
-        logger.debug(f"Fetched live image for channel {ch_no}, sub-channel {sub_idx}.")
-        return Image(data=image_data, format="jpeg")
+        logger.debug("Fetched live image for channel {}, sub-channel {}.".format(ch_no, sub_idx))
+        import json
+        return json.dumps({
+            "image": base64.b64encode(image_data).decode('utf-8'),
+            "format": "jpeg"
+        })
     else:
-        error_msg = f"Failed to initialize connection to retrieve recording times for channel {ch_no}, sub-channel {sub_idx}."
+        error_msg = "Failed to initialize connection to retrieve recording times for channel {}, sub-channel {}.".format(ch_no, sub_idx)
         ctx.error(error_msg)
         logger.error(error_msg)
-        return {"error": error_msg}
+        import json
+        return json.dumps({"error": error_msg})
 
-@mcp.tool() 
-async def fetch_recorded_image(ch_no: int, sub_idx: int, year: int, month: int, day: int, hour: int, minute: int, second: int, ctx: Context) -> Image | None:
+@mcp.tool()
+async def fetch_recorded_image(ch_no: int, sub_idx: int, year: int, month: int, day: int, hour: int, minute: int, second: int, ctx: Context) -> str:
     """
     Fetch a specific recorded frame image from a video channel.
 
@@ -294,8 +312,9 @@ async def fetch_recorded_image(ch_no: int, sub_idx: int, year: int, month: int, 
         ctx: The context object for logging or error handling.
 
     Returns:
-        An Image object containing the frame image, or None if the operation fails.
+        A JSON string containing the base64 encoded image or error message.
     """
+    import base64
     if vms_playback.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']):
         vms_playback.set_image_size(vms_config['img_width'], vms_config['img_height'])
         vms_playback.set_pixel_format(vms_config['pixel_format'])
@@ -303,10 +322,12 @@ async def fetch_recorded_image(ch_no: int, sub_idx: int, year: int, month: int, 
         frame_image, frame_info = vms_playback.get_image(ch_no, year, month, day, hour, minute, second, sub_idx)
 
         if frame_image is None:
-            error_msg = f"Failed to fetch recorded image for channel {ch_no}, sub-channel {sub_idx} at {year}-{month}-{day} {hour}:{minute}:{second}. ({frame_info["error"]})"
+            error_msg = "Failed to fetch recorded image for channel {}, sub-channel {} at {}-{}-{} {}:{}:{}. ({})".format(
+                ch_no, sub_idx, year, month, day, hour, minute, second, frame_info.get("error", "unknown error"))
             ctx.error(error_msg)
             logger.error(error_msg)
-            return None
+            import json
+            return json.dumps({"error": error_msg})
 
         # Convert the numpy array (frame_image) to a JPEG using PIL
         img = PILImage.fromarray(frame_image)
@@ -314,16 +335,23 @@ async def fetch_recorded_image(ch_no: int, sub_idx: int, year: int, month: int, 
         img.save(img_byte_arr, format="JPEG")
         image_data = img_byte_arr.getvalue()
 
-        logger.debug(f"Fetched recorded image for channel {ch_no}, sub-channel {sub_idx} at {year}-{month}-{day} {hour}:{minute}:{second}.")
-        return Image(data=image_data, format="jpeg")
+        logger.debug("Fetched recorded image for channel {}, sub-channel {} at {}-{}-{} {}:{}:.".format(
+            ch_no, sub_idx, year, month, day, hour, minute, second))
+        import json
+        return json.dumps({
+            "image": base64.b64encode(image_data).decode('utf-8'),
+            "format": "jpeg"
+        })
     else:
-        error_msg = f"Failed to initialize connection to retrieve recording times for channel {ch_no}, sub-channel {sub_idx} on {year}-{month}-{day}."
+        error_msg = "Failed to initialize connection to retrieve recording times for channel {}, sub-channel {} on {}-{}-{}.".format(
+            ch_no, sub_idx, year, month, day)
         ctx.error(error_msg)
         logger.error(error_msg)
-        return {"error": error_msg}
+        import json
+        return json.dumps({"error": error_msg})
 
 @mcp.tool()
-async def move_ptz_to_preset(ch_no: int, preset_no: int, ctx: Context) -> bool:
+async def move_ptz_to_preset(ch_no: int, preset_no: int, ctx: Context) -> str:
     """
     Move a PTZ camera to a specified preset position.
 
@@ -333,26 +361,29 @@ async def move_ptz_to_preset(ch_no: int, preset_no: int, ctx: Context) -> bool:
         ctx: The context object for logging or error handling.
 
     Returns:
-        True if the operation succeeds, False otherwise.
+        A JSON string indicating success or failure.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']) \
             and vms_utils.ptz_preset_go(ch_no, preset_no):
-            logger.debug(f"Moved PTZ camera on channel {ch_no} to preset {preset_no}.")
-            return True
+            logger.debug("Moved PTZ camera on channel {} to preset {}.".format(ch_no, preset_no))
+            import json
+            return json.dumps({"success": True})
         else:
             error_msg = vms_utils.get_error()
-            ctx.error(f"Failed to move PTZ camera on channel {ch_no} to preset {preset_no}: {error_msg}")
+            ctx.error("Failed to move PTZ camera on channel {} to preset {}: {}".format(ch_no, preset_no, error_msg))
             logger.error(error_msg)
-            return False
+            import json
+            return json.dumps({"success": False, "error": error_msg})
 
     except Exception as e:
-        logger.exception(f"Error while moving PTZ camera on channel {ch_no} to preset {preset_no}: {str(e)}")
-        ctx.error(f"An unexpected error occurred: {str(e)}")
-        return False
+        logger.exception("Error while moving PTZ camera on channel {} to preset {}: {}".format(ch_no, preset_no, str(e)))
+        ctx.error("An unexpected error occurred: {}".format(str(e)))
+        import json
+        return json.dumps({"success": False, "error": str(e)})
 
 @mcp.tool()
-async def get_ptz_preset(ch_no: int, ctx: Context) -> Dict[str, Any]:
+async def get_ptz_preset(ch_no: int, ctx: Context) -> str:
     """
     Retrieve the PTZ preset position information for a specific channel.
 
@@ -361,34 +392,35 @@ async def get_ptz_preset(ch_no: int, ctx: Context) -> Dict[str, Any]:
         ctx: The context object for logging or error handling.
 
     Returns:
-        A dictionary for the PTZ preset position:
-        - no: The preset number.
-        - title: The preset title.
-        - status: "ok" if successful, or an error message otherwise.
+        A JSON string containing the PTZ preset position.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']):
             preset = vms_utils.get_ptz_preset(ch_no)
             if preset and preset["status"] == "ok":
-                logger.debug(f"Retrieved PTZ presets for channel {ch_no}: presetNo={preset["no"]}")
-                return preset
+                logger.debug("Retrieved PTZ presets for channel {}: presetNo={}".format(ch_no, preset["no"]))
+                import json
+                return json.dumps(preset)
             else:
                 error_msg = preset["status"]
                 ctx.error(error_msg)
                 logger.error(error_msg)
-                return [{"no": None, "title": None, "status": error_msg}]
+                import json
+                return json.dumps([{"no": None, "title": None, "status": error_msg}])
         else:
-            error_msg = f"Failed to initialize connection to retrieve PTZ presets for channel {ch_no}."
+            error_msg = "Failed to initialize connection to retrieve PTZ presets for channel {}.".format(ch_no)
             ctx.error(error_msg)
             logger.error(error_msg)
-            return [{"no": None, "title": None, "status": error_msg}]
+            import json
+            return json.dumps([{"no": None, "title": None, "status": error_msg}])
     except Exception as e:
-        logger.exception(f"Error while retrieving PTZ presets for channel {ch_no}: {str(e)}")
-        ctx.error(f"An unexpected error occurred: {str(e)}")
-        return [{"no": None, "title": None, "status": f"Error: {str(e)}"}]
+        logger.exception("Error while retrieving PTZ presets for channel {}: {}".format(ch_no, str(e)))
+        ctx.error("An unexpected error occurred: {}".format(str(e)))
+        import json
+        return json.dumps([{"no": None, "title": None, "status": "Error: {}".format(str(e))}])
 
 @mcp.tool()
-async def show_live_video(ch_no: int, sub_idx: int, ctx: Context) -> bool:
+async def show_live_video(ch_no: int, sub_idx: int, ctx: Context) -> str:
     """
     Show the live video stream of a specific channel in the VMS program.
 
@@ -398,25 +430,28 @@ async def show_live_video(ch_no: int, sub_idx: int, ctx: Context) -> bool:
         ctx: The context object for logging or error handling.
 
     Returns:
-        True if the operation succeeds, False otherwise.
+        A JSON string indicating success or failure.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']) \
             and vms_utils.show_live(ch_no, sub_idx):
-            logger.debug(f"Show live video for channel {ch_no}, sub-channel {sub_idx}.")
-            return True
+            logger.debug("Show live video for channel {}, sub-channel {}.".format(ch_no, sub_idx))
+            import json
+            return json.dumps({"success": True})
         else:
             error_msg = vms_utils.get_error()
-            ctx.error(f"Failed to show live video for channel {ch_no}, sub-channel {sub_idx}: {error_msg}")
-            logger.error(f"Failed to show live video for channel {ch_no}, sub-channel {sub_idx}: {error_msg}")
-            return False
+            ctx.error("Failed to show live video for channel {}, sub-channel {}: {}".format(ch_no, sub_idx, error_msg))
+            logger.error("Failed to show live video for channel {}, sub-channel {}: {}".format(ch_no, sub_idx, error_msg))
+            import json
+            return json.dumps({"success": False, "error": error_msg})
     except Exception as e:
-        logger.exception(f"Error while showing live video for channel {ch_no}, sub-channel {sub_idx}: {str(e)}")
-        ctx.error(f"An unexpected error occurred: {str(e)}")
-        return False
+        logger.exception("Error while showing live video for channel {}, sub-channel {}: {}".format(ch_no, sub_idx, str(e)))
+        ctx.error("An unexpected error occurred: {}".format(str(e)))
+        import json
+        return json.dumps({"success": False, "error": str(e)})
 
 @mcp.tool()
-async def show_playback_video(ch_no: int, year: int, month: int, day: int, hour: int, minute: int, second: int, sub_idx: int, ctx: Context) -> bool:
+async def show_playback_video(ch_no: int, year: int, month: int, day: int, hour: int, minute: int, second: int, sub_idx: int, ctx: Context) -> str:
     """
     Show the playback video stream of a specific channel at a specific timestamp in the VMS program.
 
@@ -432,25 +467,31 @@ async def show_playback_video(ch_no: int, year: int, month: int, day: int, hour:
         ctx: The context object for logging or error handling.
 
     Returns:
-        True if the operation succeeds, False otherwise.
+        A JSON string indicating success or failure.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']) \
             and vms_utils.show_playback(ch_no, year, month, day, hour, minute, second, sub_idx):
-            logger.debug(f"Playback video started for channel {ch_no}, sub-channel {sub_idx} at {year}-{month}-{day} {hour}:{minute}:{second}.")
-            return True
+            logger.debug("Playback video started for channel {}, sub-channel {} at {}-{}-{} {}:{}:.".format(
+                ch_no, sub_idx, year, month, day, hour, minute, second))
+            import json
+            return json.dumps({"success": True})
         else:
             error_msg = vms_utils.get_error()
-            ctx.error(f"Failed to show playback video for channel {ch_no}, sub-channel {sub_idx} at {year}-{month}-{day} {hour}:{minute}:{second}: {error_msg}")
+            ctx.error("Failed to show playback video for channel {}, sub-channel {} at {}-{}-{} {}:{}:{}: {}".format(
+                ch_no, sub_idx, year, month, day, hour, minute, second, error_msg))
             logger.error(error_msg)
-            return False
+            import json
+            return json.dumps({"success": False, "error": error_msg})
     except Exception as e:
-        logger.exception(f"Error while showing playback video for channel {ch_no}, sub-channel {sub_idx} at {year}-{month}-{day} {hour}:{minute}:{second}: {str(e)}")
-        ctx.error(f"An unexpected error occurred: {str(e)}")
-        return False
+        logger.exception("Error while showing playback video for channel {}, sub-channel {} at {}-{}-{} {}:{}:{}: {}".format(
+            ch_no, sub_idx, year, month, day, hour, minute, second, str(e)))
+        ctx.error("An unexpected error occurred: {}".format(str(e)))
+        import json
+        return json.dumps({"success": False, "error": str(e)})
 
 @mcp.tool()
-async def show_group_live_video(group_idx: int, ctx: Context) -> bool:
+async def show_group_live_video(group_idx: int, ctx: Context) -> str:
     """
     Show the live video streams of a specific group in the VMS program.
 
@@ -459,25 +500,28 @@ async def show_group_live_video(group_idx: int, ctx: Context) -> bool:
         ctx: The context object for logging or error handling.
 
     Returns:
-        True if the operation succeeds, False otherwise.
+        A JSON string indicating success or failure.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']) \
             and vms_utils.show_group_live(group_idx):
-            logger.debug(f"Live video started for group {group_idx}.")
-            return True
+            logger.debug("Live video started for group {}.".format(group_idx))
+            import json
+            return json.dumps({"success": True})
         else:
             error_msg = vms_utils.get_error()
-            ctx.error(f"Failed to show live video for group {group_idx}: {error_msg}")
-            logger.error(f"Failed to show live video for group {group_idx}: {error_msg}")
-            return False
+            ctx.error("Failed to show live video for group {}: {}".format(group_idx, error_msg))
+            logger.error("Failed to show live video for group {}: {}".format(group_idx, error_msg))
+            import json
+            return json.dumps({"success": False, "error": error_msg})
     except Exception as e:
-        logger.exception(f"Error while showing live video for group {group_idx}: {str(e)}")
-        ctx.error(f"An unexpected error occurred: {str(e)}")
-        return False
+        logger.exception("Error while showing live video for group {}: {}".format(group_idx, str(e)))
+        ctx.error("An unexpected error occurred: {}".format(str(e)))
+        import json
+        return json.dumps({"success": False, "error": str(e)})
 
 @mcp.tool()
-async def show_group_playback_video(group_idx: int, year: int, month: int, day: int, hour: int, minute: int, second: int, ctx: Context) -> bool:
+async def show_group_playback_video(group_idx: int, year: int, month: int, day: int, hour: int, minute: int, second: int, ctx: Context) -> str:
     """
     Show the playback video streams of a specific group at a specific timestamp in the VMS program.
 
@@ -492,23 +536,34 @@ async def show_group_playback_video(group_idx: int, year: int, month: int, day: 
         ctx: The context object for logging or error handling.
 
     Returns:
-        True if the operation succeeds, False otherwise.
+        A JSON string indicating success or failure.
     """
     try:
         if vms_utils.init(vms_config['url'], vms_config['port'], vms_config['access_id'], vms_config['access_pw']) \
             and vms_utils.show_group_playback(group_idx, year, month, day, hour, minute, second):
-            logger.debug(f"Playback video started for group {group_idx} at {year}-{month}-{day} {hour}:{minute}:{second}.")
-            return True
+            logger.debug("Playback video started for group {} at {}-{}-{} {}:{}:.".format(
+                group_idx, year, month, day, hour, minute, second))
+            import json
+            return json.dumps({"success": True})
         else:
             error_msg = vms_utils.get_error()
-            ctx.error(f"Failed to show playback video for group {group_idx} at {year}-{month}-{day} {hour}:{minute}:{second}: {error_msg}")
-            logger.error(f"Failed to show playback video for group {group_idx} at {year}-{month}-{day} {hour}:{minute}:{second}: {error_msg}")
-            return False
+            ctx.error("Failed to show playback video for group {} at {}-{}-{} {}:{}:{}: {}".format(
+                group_idx, year, month, day, hour, minute, second, error_msg))
+            logger.error("Failed to show playback video for group {} at {}-{}-{} {}:{}:{}: {}".format(
+                group_idx, year, month, day, hour, minute, second, error_msg))
+            import json
+            return json.dumps({"success": False, "error": error_msg})
     except Exception as e:
-        logger.exception(f"Error while showing playback video for group {group_idx} at {year}-{month}-{day} {hour}:{minute}:{second}: {str(e)}")
-        ctx.error(f"An unexpected error occurred: {str(e)}")
-        return False
+        logger.exception("Error while showing playback video for group {} at {}-{}-{} {}:{}:{}: {}".format(
+            group_idx, year, month, day, hour, minute, second, str(e)))
+        ctx.error("An unexpected error occurred: {}".format(str(e)))
+        import json
+        return json.dumps({"success": False, "error": str(e)})
 
 # Run the async main function
 if __name__ == "__main__":
+    mcp.run(transport='stdio')
+
+def main():
+    """Main entry point for the MCP server."""
     mcp.run(transport='stdio')
